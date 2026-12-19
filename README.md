@@ -26,13 +26,6 @@ review-lens/
 
 `index.html` をダブルクリックするか、ブラウザにドラッグ＆ドロップするだけで動作します。
 
-## GitHub Pages への公開手順
-
-1. GitHub でリポジトリ（例：`review-lens`）を新規作成し、公開設定を **Public** にします。
-2. 上記6ファイルをリポジトリのルート直下にアップロードします（フォルダの中に入れないでください）。
-3. リポジトリの **Settings → Pages** を開きます。
-4. **Build and deployment** の Source を `Deploy from a branch`、Branch を `main` / `/ (root)` にして Save します。
-5. 数分後に `https://<shointelligence>.github.io/review-lens/` で公開されます。
 
 ## カスタマイズ
 
