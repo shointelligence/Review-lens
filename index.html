@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReviewLens（レビューレンズ）| レビュー文章の不自然さ分析ツール</title>
+  <meta name="description" content="コピー＆ペーストしたネットショッピングのレビュー文章を、ブラウザ内だけで言語的特徴から分析する参考ツールです。入力データは外部へ送信されません。">
+  <meta name="robots" content="index, follow">
+
+  <!-- OGP / SNSシェア用（URLは公開先に合わせて変更してください） -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ReviewLens">
+  <meta property="og:title" content="ReviewLens（レビューレンズ）">
+  <meta property="og:description" content="コピペするだけ。レビュー文章の不自然さをブラウザ内で瞬時に分析する参考ツール。">
+  <meta property="og:url" content="https://YOUR_USERNAME.github.io/review-lens/">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ReviewLens（レビューレンズ）">
+  <meta name="twitter:description" content="コピペするだけ。レビュー文章の不自然さをブラウザ内で瞬時に分析する参考ツール。">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <div>
+          <h1 class="brand-name">ReviewLens</h1>
+          <p class="tagline">コピペするだけ。AIがレビュー文章の不自然さをブラウザ内で瞬時に分析</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card input-card" aria-labelledby="input-title">
+      <h2 id="input-title" class="card-title">レビュー文章を入力</h2>
+      <p class="hint">商品ページのレビュー欄をまとめてコピーして貼り付けてください。レビューごとに空行を入れると精度が上がります（単体のレビューにも対応）。</p>
+
+      <textarea id="reviewInput" class="review-input" rows="12" maxlength="50000" placeholder="ここにレビュー文章を貼り付けてください…" aria-label="レビュー文章の入力欄"></textarea>
+      <div class="input-meta">
+        <span id="charCount" class="char-count">0 / 50,000文字</span>
+        <span class="privacy-note">🔒 入力内容は外部へ送信されません</span>
+      </div>
+
+      <div class="helper-buttons">
+        <button type="button" id="sampleBad" class="btn btn-ghost">サンプル（不自然な例）を入力</button>
+        <button type="button" id="sampleGood" class="btn btn-ghost">サンプル（自然な例）を入力</button>
+        <button type="button" id="clearBtn" class="btn btn-ghost">クリア</button>
+      </div>
+
+      <button type="button" id="runBtn" class="btn btn-primary btn-large">AI文章分析を実行する</button>
+      <p class="hint small">※ 実態は辞書照合と統計計算によるブラウザ内の軽量分析です。</p>
+    </section>
+
+    <section id="results" class="card results-card" hidden aria-live="polite">
+      <h2 class="card-title">分析結果</h2>
+
+      <div class="result-top">
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 200 200" role="img" aria-label="不自然度ゲージ">
+            <circle class="gauge-bg" cx="100" cy="100" r="80"></circle>
+            <circle id="gaugeFg" class="gauge-fg" cx="100" cy="100" r="80"></circle>
+          </svg>
+          <div class="gauge-center">
+            <span id="scoreNumber" class="score-number">0</span><span class="score-unit">%</span>
+            <span class="score-label">不自然度</span>
+          </div>
+        </div>
+
+        <div class="result-summary">
+          <span id="rankBadge" class="rank-badge">-</span>
+          <p id="rankDesc" class="rank-desc"></p>
+          <dl class="stats">
+            <div><dt>検出レビュー数</dt><dd id="statCount">-</dd></div>
+            <div><dt>★評価付き</dt><dd id="statRated">-</dd></div>
+            <div><dt>平均★</dt><dd id="statAvg">-</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3 class="block-title">検出された特徴・根拠</h3>
+        <ul id="reasonList" class="reason-list"></ul>
+      </div>
+
+      <div class="result-block">
+        <h3 class="block-title">テキストハイライト</h3>
+        <p class="hint small">
+          <mark class="hl-mid legend">注意</mark>
+          <mark class="hl-strong legend">要注意</mark>
+          ※ 色付きの部分は、辞書に登録された定型表現・過剰表現です。
+        </p>
+        <div id="highlightBox" class="highlight-box"></div>
+      </div>
+
+      <div class="result-block share-block">
+        <h3 class="block-title">結果をシェア</h3>
+        <p class="hint small">シェア文面にはレビュー本文は含まれません（スコアと判定のみ）。</p>
+        <div class="share-buttons">
+          <a id="shareX" class="btn btn-share" href="#" target="_blank" rel="noopener noreferrer">Xでシェア</a>
+          <a id="shareLine" class="btn btn-share" href="#" target="_blank" rel="noopener noreferrer">LINEでシェア</a>
+          <button type="button" id="copyBtn" class="btn btn-ghost">結果テキストをコピー</button>
+        </div>
+      </div>
+
+      <p class="result-disclaimer">
+        ※ 本結果は言語的・統計的特徴に基づく参考値であり、特定の商品・店舗の不正やレビューの真偽を断定するものではありません。
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="disclaimer">
+        <strong>免責事項：</strong>本ツールの判定結果は言語的・統計的特徴に基づく参考値であり、特定の商品・店舗の不正やレビューの真偽を断定するものではありません。判定結果のみを根拠に、特定の事業者や投稿者を非難・断定しないでください。
+      </p>
+      <p class="privacy">入力された文章はブラウザのメモリ内でのみ処理され、外部サーバーへ送信・保存されません。本ツールは特定のECサイトとは無関係の独立したツールです。</p>
+      <p class="copyright">© ReviewLens</p>
+    </div>
+  </footer>
+
+  <script src="dictionary.js"></script>
+  <script src="analyzer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
